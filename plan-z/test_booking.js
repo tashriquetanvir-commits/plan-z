@@ -1,5 +1,10 @@
 async function test() {
   const baseUrl = 'http://localhost:5000/api';
+  const adminEmail = process.env.PLANZ_TEST_ADMIN_EMAIL;
+  const adminPassword = process.env.PLANZ_TEST_ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) {
+    throw new Error('Set PLANZ_TEST_ADMIN_EMAIL and PLANZ_TEST_ADMIN_PASSWORD for a local administrator.');
+  }
 
   async function apiPost(path, body, token) {
     const headers = { 'Content-Type': 'application/json' };
@@ -40,15 +45,13 @@ async function test() {
   }
 
   try {
-    // 1. Register admin
-    const adminRes = await apiPost('/auth/register', {
-      name: 'Test Admin 4',
-      email: `admin${Date.now()}@test.com`,
-      password: 'password123',
-      role: 'admin'
+    // 1. Sign in as a provisioned local administrator
+    const adminRes = await apiPost('/auth/login', {
+      email: adminEmail,
+      password: adminPassword
     });
     const adminToken = adminRes.data.token;
-    console.log('Admin registered');
+    console.log('Admin signed in');
 
     // 2. Register organizer
     const orgRes = await apiPost('/auth/register', {
@@ -105,7 +108,11 @@ async function test() {
 
   } catch (err) {
     console.error('Error:', err.message);
+    process.exitCode = 1;
   }
 }
 
-test();
+test().catch((error) => {
+  console.error('Error:', error.message);
+  process.exitCode = 1;
+});
